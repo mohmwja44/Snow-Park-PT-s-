@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Weekly Shift Management System</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Shift Manager">
+    
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#1a237e">
+    <meta name="msapplication-TileColor" content="#1a237e">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f5f7fa; color: #333; line-height: 1.6; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        header { background: linear-gradient(135deg, #1a237e 0%, #283593 100%); color: white; padding: 20px 0; border-radius: 0 0 15px 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 30px; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+        .logo { display: flex; align-items: center; gap: 15px; }
+        .logo i { font-size: 2.2rem; color: #5c6bc0; }
+        .logo h1 { font-size: 1.8rem; font-weight: 700; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-info span { font-weight: 600; font-size: 1.1rem; }
+        .logout-btn { background-color: #e53935; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: 600; transition: background-color 0.3s; }
+        .logout-btn:hover { background-color: #c62828; }
+        
+        /* تم إزالة Install PWA Button */
+        
+        /* Admin badge */
+        .admin-badge { background-color: #ff9800; color: white; padding: 3px 8px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; }
+        
+        /* Pages */
+        .page { display: none; background-color: white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05); padding: 25px; margin-bottom: 30px; }
+        .active-page { display: block; }
+        
+        /* Login Page */
+        .login-container { max-width: 500px; margin: 80px auto; background-color: white; border-radius: 10px; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1); padding: 40px; }
+        .login-header { text-align: center; margin-bottom: 30px; }
+        .login-header h2 { color: #1a237e; margin-bottom: 10px; font-size: 1.8rem; }
+        .login-header p { color: #5f5f5f; font-size: 1rem; }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #1a237e; }
+        .form-control { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; transition: border-color 0.3s; }
+        .form-control:focus { border-color: #3949ab; outline: none; }
+        .login-btn { width: 100%; background-color: #3949ab; color: white; border: none; padding: 14px; border-radius: 5px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: background-color 0.3s; margin-top: 10px; }
+        .login-btn:hover { background-color: #303f9f; }
+        .error-message { color: #e53935; font-size: 0.9rem; margin-top: 5px; display: none; }
+        
+        /* Shift Form */
+        .page-title { color: #1a237e; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #e8eaf6; font-size: 1.6rem; }
+        .welcome-section { background-color: #e8eaf6; padding: 15px 20px; border-radius: 8px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        .instructions { background-color: #f9f9f9; border-left: 4px solid #3949ab; padding: 15px; margin-bottom: 25px; border-radius: 5px; }
+        .shift-form-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); border-radius: 8px; overflow: hidden; }
+        .shift-form-table th { background-color: #1a237e; color: white; padding: 15px; text-align: center; font-weight: 600; }
+        .shift-form-table td { padding: 15px; border-bottom: 1px solid #eee; text-align: center; }
+        .shift-select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; background-color: white; cursor: pointer; }
+        .submit-btn { background-color: #43a047; color: white; border: none; padding: 12px 30px; border-radius: 5px; font-size: 1.1rem; font-weight: 600; cursor: pointer; display: block; margin: 0 auto; transition: background-color 0.3s; }
+        
+        /* Tables */
+        .compiled-table-container { overflow-x: auto; border-radius: 8px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05); margin-bottom: 30px; }
+        .compiled-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        .compiled-table thead { background-color: #283593; color: white; }
+        .compiled-table th, .compiled-table td { padding: 12px 10px; text-align: center; border-right: 1px solid #eee; }
+        .compiled-table th:last-child, .compiled-table td:last-child { border-right: none; }
+        .compiled-table td { border-bottom: 1px solid #eee; }
+        
+        /* Shift badges */
+        .shift-badge { display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; min-width: 70px; }
+        .late-shift { background-color: #ffecb3; color: #ff8f00; }
+        .opening-shift { background-color: #c8e6c9; color: #2e7d32; }
+        .mid-shift { background-color: #e1bee7; color: #7b1fa2; }
+        .off-shift { background-color: #f5f5f5; color: #616161; }
+        
+        /* Status messages */
+        .status-message { padding: 10px 15px; border-radius: 5px; margin-bottom: 20px; text-align: center; font-weight: 600; display: none; }
+        .status-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        /* Tabs */
+        .tabs { display: flex; margin-bottom: 25px; border-bottom: 2px solid #e8eaf6; overflow-x: auto; white-space: nowrap; }
+        .tab { padding: 12px 25px; background-color: #f8f9fa; border: none; border-top-left-radius: 8px; border-top-right-radius: 8px; margin-right: 5px; cursor: pointer; font-weight: 600; color: #5f5f5f; transition: all 0.3s; min-width: 120px; text-align: center; }
+        .tab.active { background-color: #3949ab; color: white; }
+        
+        /* Summary table */
+        .summary-table { width: 100%; border-collapse: collapse; margin-top: 15px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); border-radius: 8px; overflow: hidden; }
+        .summary-table th { background-color: #1a237e; color: white; padding: 12px; text-align: center; font-weight: 600; }
+        .summary-table td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
+        
+        /* Print button */
+        .print-btn { background-color: #2196f3; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 1rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 10px 0; transition: background-color 0.3s; }
+        .print-btn:hover { background-color: #1976d2; }
+        
+        /* Auto distribution button */
+        .auto-distribute-btn { background-color: #9c27b0; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 1rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 10px 5px; transition: background-color 0.3s; }
+        .auto-distribute-btn:hover { background-color: #7b1fa2; }
+        
+        /* Distribution info */
+        .distribution-info { background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .distribution-info h4 { color: #1565c0; margin-bottom: 10px; }
+        
+        /* Admin only message */
+        .admin-only-message { background-color: #fff3e0; border-left: 4px solid #ff9800; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        
+        /* Edit buttons - visible only to admin */
+        .edit-btn, .save-btn, .cancel-btn {
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 2px;
+            transition: background-color 0.3s;
+        }
+        .save-btn { background-color: #4caf50; }
+        .save-btn:hover { background-color: #388e3c; }
+        .cancel-btn { background-color: #f44336; }
+        .cancel-btn:hover { background-color: #d32f2f; }
+        .edit-btn:hover { background-color: #f57c00; }
+        
+        /* Edit mode */
+        .edit-mode .shift-badge { display: none; }
+        .edit-mode .edit-select { display: inline-block; }
+        .edit-select { 
+            display: none; 
+            padding: 5px 8px; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            font-size: 0.85rem;
+            min-width: 70px;
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        /* Admin edit controls */
+        .admin-edit-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        /* CHAT STYLES - IMPROVED */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #3949ab 0%, #283593 100%);
+            color: white;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .chat-header-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .chat-header h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .chat-info-badge {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .chat-messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: linear-gradient(180deg, #f9f9f9 0%, #f0f2f5 100%);
+        }
+        
+        .chat-date-divider {
+            text-align: center;
+            margin: 15px 0;
+            position: relative;
+        }
+        
+        .chat-date-divider span {
+            background-color: #e8eaf6;
+            color: #3949ab;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .chat-message {
+            max-width: 75%;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message-sent {
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        
+        .message-received {
+            align-self: flex-start;
+            margin-right: auto;
+        }
+        
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .message-sent .message-bubble {
+            background: linear-gradient(135deg, #dcf8c6 0%, #c5e8a5 100%);
+            border-bottom-right-radius: 5px;
+            color: #2d5016;
+        }
+        
+        .message-received .message-bubble {
+            background: white;
+            border-bottom-left-radius: 5px;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .message-sender {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .message-sent .message-sender {
+            justify-content: flex-end;
+            color: #5a9216;
+        }
+        
+        .message-received .message-sender {
+            justify-content: flex-start;
+            color: #3949ab;
+        }
+        
+        .sender-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: #3949ab;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .message-sent .sender-avatar {
+            background-color: #43a047;
+        }
+        
+        .message-text {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            font-size: 1rem;
+        }
+        
+        .message-time {
+            font-size: 0.75rem;
+            text-align: right;
+            color: #888;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+        }
+        
+        .message-received .message-time {
+            color: #777;
+        }
+        
+        .chat-input-area {
+            display: flex;
+            padding: 18px 20px;
+            background-color: white;
+            border-top: 1px solid #eee;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .chat-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        
+        .chat-input {
+            width: 100%;
+            padding: 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 30px;
+            outline: none;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+            background-color: #f9f9f9;
+        }
+        
+        .chat-input:focus {
+            border-color: #3949ab;
+            background-color: white;
+        }
+        
+        .send-message-btn {
+            background: linear-gradient(135deg, #3949ab 0%, #283593 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(57, 73, 171, 0.2);
+        }
+        
+        .send-message-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(57, 73, 171, 0.3);
+        }
+        
+        .send-message-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .chat-info {
+            background-color: #e8eaf6;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #3949ab;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .online-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #4caf50;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .chat-notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: #e53935;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tab-with-badge {
+            position: relative;
+        }
+        
+        .empty-chat-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+        
+        .empty-chat-state i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #ddd;
+        }
+        
+        .empty-chat-state h4 {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        /* Online Users Modal */
+        .online-users-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .online-users-content {
+            background-color: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .online-users-header {
+            background: linear-gradient(135deg, #3949ab 0%, #283593 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .online-users-header h3 {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+        
+        .close-modal-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .online-users-list {
+            padding: 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        .online-user-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .online-user-item:last-child {
+            border-bottom: none;
+        }
+        
+        .online-user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #3949ab;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .online-user-info {
+            flex: 1;
+        }
+        
+        .online-user-name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .online-user-status {
+            font-size: 0.8rem;
+            color: #4caf50;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .online-user-time {
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .view-online-users-btn {
+            background: none;
+            border: none;
+            color: #3949ab;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-decoration: underline;
+            padding: 5px;
+        }
+        
+        /* Delete message button */
+        .delete-message-btn {
+            background: none;
+            border: none;
+            color: #e53935;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-left: 8px;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        
+        .delete-message-btn:hover {
+            opacity: 1;
+            background-color: rgba(229, 57, 53, 0.1);
+        }
+        
+        /* Print styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-schedule, #printable-schedule * {
+                visibility: visible;
+            }
+            #printable-schedule {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+            }
+            .print-btn, .auto-distribute-btn, .tabs, header, footer, .instructions, .welcome-section, .page-title, .submit-btn, .distribution-info, .admin-only-message, .edit-btn, .save-btn, .cancel-btn, .admin-edit-controls, #chat-page {
+                display: none !important;
+            }
+            .compiled-table-container {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+            .compiled-table {
+                min-width: 100%;
+            }
+            .shift-badge {
+                border: 1px solid #ddd;
+            }
+        }
+        
+        /* Mobile Responsive Styles */
+        @media screen and (max-width: 768px) {
+            .container { padding: 15px; }
+            
+            .header-content { 
+                flex-direction: column; 
+                gap: 15px; 
+                text-align: center;
+                padding: 0 10px;
+            }
+            
+            .logo h1 { font-size: 1.4rem; }
+            
+            .user-info { 
+                flex-direction: column; 
+                gap: 10px; 
+                width: 100%;
+            }
+            
+            .logout-btn { width: 100%; }
+            
+            .page { padding: 15px; }
+            
+            .page-title { font-size: 1.4rem; }
+            
+            .welcome-section { 
+                flex-direction: column; 
+                gap: 10px; 
+                text-align: center;
+            }
+            
+            .shift-form-table th, 
+            .shift-form-table td { padding: 10px 5px; }
+            
+            .shift-select { padding: 8px; font-size: 0.9rem; }
+            
+            .tabs { 
+                margin-bottom: 15px; 
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .tab { 
+                padding: 10px 15px; 
+                min-width: 100px;
+                font-size: 0.9rem;
+            }
+            
+            .chat-container { height: 500px; }
+            
+            .chat-message { max-width: 85%; }
+            
+            .chat-input { padding: 12px 16px; }
+            
+            .send-message-btn { 
+                width: 45px; 
+                height: 45px;
+            }
+            
+            .compiled-table th, 
+            .compiled-table td { padding: 8px 5px; }
+            
+            .edit-btn, .save-btn, .cancel-btn { 
+                padding: 4px 8px; 
+                font-size: 0.8rem;
+            }
+            
+            .online-users-content {
+                width: 95%;
+            }
+        }
+        
+        @media screen and (max-width: 480px) {
+            .container { padding: 10px; }
+            
+            .logo h1 { font-size: 1.2rem; }
+            
+            .page { padding: 12px; }
+            
+            .tab { 
+                padding: 8px 10px; 
+                min-width: 90px;
+                font-size: 0.85rem;
+            }
+            
+            .chat-container { height: 450px; }
+            
+            .chat-input-area { padding: 12px; }
+            
+            .chat-input { padding: 10px 14px; }
+            
+            .send-message-btn { 
+                width: 40px; 
+                height: 40px;
+            }
+            
+            .shift-badge { 
+                padding: 3px 6px; 
+                font-size: 0.8rem;
+                min-width: 60px;
+            }
+            
+            .chat-message { max-width: 90%; }
+            
+            .chat-info {
+                flex-direction: column;
+                gap: 8px;
+                text-align: center;
+            }
+        }
+        
+        /* Mobile-first adjustments */
+        .mobile-visible { display: none; }
+        
+        @media screen and (max-width: 768px) {
+            .mobile-visible { display: block; }
+            .desktop-only { display: none; }
+        }
+        
+        footer { text-align: center; padding: 20px; color: #5f5f5f; font-size: 0.9rem; border-top: 1px solid #e8eaf6; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="login-page" class="login-container">
+        <div class="login-header">
+            <h2><i class="fas fa-calendar-alt"></i> Login to Your Account</h2>
+            <p>Please enter your IBS ID and Name to log in.</p>
+        </div>
+        
+        <div class="form-group">
+            <label for="ibs-id"><i class="fas fa-id-card"></i> IBS ID</label>
+            <input type="text" id="ibs-id" class="form-control" placeholder="Enter your IBS ID">
+        </div>
+        
+        <div class="form-group">
+            <label for="name"><i class="fas fa-user"></i> Name</label>
+            <input type="text" id="name" class="form-control" placeholder="Enter your name">
+        </div>
+        
+        <div id="login-error" class="error-message"></div>
+        
+        <button id="login-btn" class="login-btn">Login</button>
+        
+        <a href="#" class="forgot-link" style="display: block; text-align: center; margin-top: 20px; color: #3949ab; text-decoration: none; font-size: 0.9rem;">Forgot your IBS ID?</a>
+    </div>
+    
+    <!-- Online Users Modal -->
+    <div id="online-users-modal" class="online-users-modal">
+        <div class="online-users-content">
+            <div class="online-users-header">
+                <h3><i class="fas fa-users"></i> Online Now</h3>
+                <button class="close-modal-btn" id="close-modal-btn">&times;</button>
+            </div>
+            <div class="online-users-list" id="online-users-list">
+                <!-- Online users will be listed here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Interface After Login -->
+    <div id="main-interface" style="display: none;">
+        <header>
+            <div class="container header-content">
+                <div class="logo">
+                    <i class="fas fa-calendar-week"></i>
+                    <h1 class="desktop-only">Weekly Shift Management System</h1>
+                    <h1 class="mobile-visible">Shift Manager</h1>
+                </div>
+                <div class="user-info">
+                    <span>Welcome, <span id="logged-user">User</span> <span id="admin-badge" class="admin-badge" style="display: none;">Admin</span></span>
+                    <button id="logout-button" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Log Out</button>
+                </div>
+            </div>
+        </header>
+        
+        <div class="container">
+            <!-- Navigation Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-page="submit-page">Submit Shifts</button>
+                <button class="tab" data-page="compiled-page">Compiled Schedule</button>
+                <button class="tab tab-with-badge" data-page="chat-page">
+                    Chat <span id="chat-notification-badge" class="chat-notification-badge" style="display: none;">0</span>
+                </button>
+            </div>
+            
+            <!-- Status Message -->
+            <div id="status-message" class="status-message"></div>
+            
+            <!-- Submit Shifts Page -->
+            <div id="submit-page" class="page active-page">
+                <h2 class="page-title">Weekly Shift Submission</h2>
+                
+                <div class="welcome-section">
+                    <h3>Welcome <span id="welcome-user">User</span></h3>
+                    <div>Please submit your shift schedule for the upcoming week.</div>
+                </div>
+                
+                <div class="instructions">
+                    <p><i class="fas fa-info-circle"></i> Fill in your shifts from Saturday to Friday, then click <strong>Submit Schedule</strong></p>
+                    <p><i class="fas fa-info-circle"></i> Once submitted, the schedule will be automatically compiled below when all entries are collected.</p>
+                </div>
+                
+                <!-- قسم إرسال الورديات - سيتم إخفاؤه للإدمن فقط -->
+                <div id="employee-shift-form">
+                    <h3>Submit Your Weekly Shifts</h3>
+                    
+                    <table class="shift-form-table">
+                        <thead><tr><th>Day</th><th>Shift</th></tr></thead>
+                        <tbody>
+                            <tr><td>Saturday</td><td><select class="shift-select" id="saturday-shift"><option value="OFF">OFF</option><option value="Late">Late</option><option value="Opening">Opening</option><option value="Mid">Mid</option></select></td></tr>
+                            <tr><td>Sunday</td><td><select class="shift-select" id="sunday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                            <tr><td>Monday</td><td><select class="shift-select" id="monday-shift"><option value="OFF">OFF</option><option value="Late">Late</option><option value="Opening">Opening</option><option value="Mid">Mid</option></select></td></tr>
+                            <tr><td>Tuesday</td><td><select class="shift-select" id="tuesday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                            <tr><td>Wednesday</td><td><select class="shift-select" id="wednesday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                            <tr><td>Thursday</td><td><select class="shift-select" id="thursday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                            <tr><td>Friday</td><td><select class="shift-select" id="friday-shift"><option value="OFF">OFF</option><option value="Late">Late</option><option value="Opening">Opening</option><option value="Mid">Mid</option></select></td></tr>
+                        </tbody>
+                    </table>
+                    
+                    <button id="submit-schedule-btn" class="submit-btn"><i class="fas fa-paper-plane"></i> Submit Schedule</button>
+                </div>
+                
+                <div class="compiled-schedule">
+                    <h3>Compiled Weekly Shift Schedule</h3>
+                    <p>The table below will automatically update as employees submit their weekly shifts by Friday.</p>
+                    
+                    <!-- Admin edit controls (visible only to admin) -->
+                    <div id="admin-edit-controls" class="admin-edit-controls" style="display: none;">
+                        <h4><i class="fas fa-edit"></i> Admin Edit Mode</h4>
+                        <p>You can edit any employee's shifts directly in the table below.</p>
+                    </div>
+                    
+                    <div class="compiled-table-container">
+                        <table class="compiled-table">
+                            <thead>
+                                <tr>
+                                    <th>IBS ID</th><th>Name</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                    <th id="edit-actions-header" style="display: none;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="compiled-table-body"></tbody>
+                        </table>
+                    </div>
+                    
+                    <h4 style="margin-top: 25px;">Shift Summary</h4>
+                    <div class="compiled-table-container">
+                        <table class="summary-table">
+                            <thead>
+                                <tr>
+                                    <th>Shift Type</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compiled Schedule Page -->
+            <div id="compiled-page" class="page">
+                <h2 class="page-title">Compiled Weekly Shift Schedule</h2>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <p class="instructions" style="margin: 0; flex: 1;">This table shows all shifts submitted by employees for this week.</p>
+                    <div id="admin-buttons-container" style="display: none;">
+                        <button id="auto-distribute-btn" class="auto-distribute-btn">
+                            <i class="fas fa-balance-scale"></i> Auto-Distribute
+                        </button>
+                        <button id="print-schedule-btn" class="print-btn">
+                            <i class="fas fa-print"></i> Print Schedule
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Admin only message -->
+                <div id="admin-only-message" class="admin-only-message" style="display: none;">
+                    <h4><i class="fas fa-user-shield"></i> Administrator Access</h4>
+                    <p>You have administrator privileges. You can use the "Auto-Distribute" button to automatically distribute shifts for all employees.</p>
+                    <p><strong>You can also edit any employee's shifts directly in the table below.</strong></p>
+                </div>
+                
+                <!-- Admin edit controls (visible only to admin) -->
+                <div id="full-admin-edit-controls" class="admin-edit-controls" style="display: none;">
+                    <h4><i class="fas fa-edit"></i> Admin Edit Mode</h4>
+                    <p>You can edit any employee's shifts directly in the table below.</p>
+                </div>
+                
+                <div class="distribution-info">
+                    <h4><i class="fas fa-info-circle"></i> Shift Distribution Information</h4>
+                    <p>Total Employees: <span id="total-employees">33</span> | 
+                       Late per day: <span id="late-per-day">16</span> | 
+                       Opening per day: <span id="opening-per-day">16</span> |
+                       Mid per day: <span id="mid-per-day">0</span> |
+                       OFF per day: <span id="off-per-day">1</span>
+                    </p>
+                </div>
+                
+                <!-- Printable schedule section -->
+                <div id="printable-schedule">
+                    <div class="compiled-table-container">
+                        <table class="compiled-table">
+                            <thead>
+                                <tr>
+                                    <th>IBS ID</th><th>Name</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full-compiled-table"></tbody>
+                        </table>
+                    </div>
+                    
+                    <h4 style="margin-top: 25px;">Shift Summary</h4>
+                    <div class="compiled-table-container">
+                        <table class="summary-table">
+                            <thead>
+                                <tr>
+                                    <th>Shift Type</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full-summary-table"></tbody>
+                        </table>
+                    </div>
+                    
+                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; font-size: 0.9rem; color: #666;">
+                        <p><strong>Generated on:</strong> <span id="print-date"></span></p>
+                        <p><strong>Total Employees:</strong> <span id="print-total-employees"></span></p>
+                        <p><strong>Shift Distribution:</strong> Late: 16/day, Opening: 16/day, OFF: 1/day</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chat Page -->
+            <div id="chat-page" class="page">
+                <h2 class="page-title">Employee Chat</h2>
+                
+                <div class="instructions">
+                    <p><i class="fas fa-info-circle"></i> Chat with colleagues in real-time. Messages are visible to all employees.</p>
+                    <p><i class="fas fa-info-circle"></i> يمكنك حذف رسائلك إذا أرسلتها بالخطأ - زر الحذف يظهر على رسائلك فقط.</p>
+                </div>
+                
+                <div class="chat-info">
+                    <div class="online-indicator">
+                        <span class="online-dot"></span>
+                        <span id="online-count">1</span> employees online
+                        <button class="view-online-users-btn" id="view-online-users-btn">View All</button>
+                    </div>
+                    <div>
+                        <i class="fas fa-comment"></i> <span id="message-count">0</span> total messages
+                    </div>
+                </div>
+                
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <div class="chat-header-content">
+                            <i class="fas fa-comments"></i>
+                            <h3>Employee Chat Room</h3>
+                        </div>
+                        <div class="chat-info-badge">
+                            <i class="fas fa-user"></i>
+                            <span id="active-users">1</span> online
+                        </div>
+                    </div>
+                    
+                    <div class="chat-messages-container" id="chat-messages">
+                        <!-- Messages will appear here -->
+                    </div>
+                    
+                    <div class="chat-input-area">
+                        <div class="chat-input-wrapper">
+                            <input type="text" id="chat-input" class="chat-input" placeholder="Type your message...">
+                        </div>
+                        <button id="send-message-btn" class="send-message-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center; font-size: 0.85rem; color: #666;">
+                    <p><i class="fas fa-shield-alt"></i> Messages are stored locally and visible to all logged-in employees.</p>
+                    <p><i class="fas fa-trash"></i> يمكنك حذف رسائلك الخاصة فقط عن طريق النقر على زر الحذف بجانب رسالتك.</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Weekly Shift Management System &copy; 2025 | All Rights Reserved</p>
+        </footer>
+    </div>
+
+    <script>
+        // Employee Data - UPDATED: Mohamed Tamer is now a regular user
+        const authorizedEmployees = [
+            { id: "392848", name: "Akram Mostafa" },
+            { id: "407280", name: "M.Ehab Mido" },
+            { id: "410029", name: "Ziad Ahmed" },
+            { id: "420045", name: "Mazen Mahdy" },
+            { id: "425305", name: "Waleed Mohamed" },
+            { id: "397660", name: "Basel Emad" },
+            { id: "439287", name: "Mohamed Haggag" },
+            { id: "434446", name: "Ahmed Hany" },
+            { id: "435084", name: "Ahmed Ez" },
+            { id: "436999", name: "Youssef Sami" },
+            { id: "439284", name: "Amr Khaled" },
+            { id: "435430", name: "Nawal Ahmed" },
+            { id: "425315", name: "Rodayna Rabea" },
+            { id: "441472", name: "Mobsher Mahmoud" },
+            { id: "422558", name: "Amir Selim" },
+            { id: "447144", name: "Mohamed Awad" },
+            { id: "447140", name: "Ronza" },
+            { id: "447147", name: "Ahmed Flawkas" },
+            { id: "417441", name: "Basmala" },
+            { id: "449527", name: "M.Ashraf Hamzawy" },
+            { id: "449529", name: "Felopateer" },
+            { id: "435083", name: "Saber Ramadan" },
+            { id: "440784", name: "Mohamed Gaber" },
+            { id: "440783", name: "Malak Abdelsalam" },
+            { id: "451729", name: "Abdullah Ahmed Saeed" },
+            { id: "449528", name: "Ibrahim Wael" },
+            { id: "425299", name: "Adham El Ghandour" },
+            { id: "427408", name: "Mohanad Hatem" },
+            { id: "442605", name: "Ziad Mohamed Ibrahim" },
+            { id: "453222", name: "Abdelrahman Mohsen" },
+            { id: "453219", name: "Mohamed Tamer" }, // Now a regular user
+            { id: "440778", name: "Mohamed Eissa" },
+            { id: "000000", name: "Omar Shehata" }
+        ];
+
+        // Define admin users (ONLY Omar Shehata is admin now)
+        const ADMIN_USERS = [
+            { id: "000000", name: "Omar Shehata" }
+        ];
+
+        // DOM Elements
+        const loginPage = document.getElementById('login-page');
+        const mainInterface = document.getElementById('main-interface');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-button');
+        const submitScheduleBtn = document.getElementById('submit-schedule-btn');
+        const printScheduleBtn = document.getElementById('print-schedule-btn');
+        const autoDistributeBtn = document.getElementById('auto-distribute-btn');
+        const adminOnlyMessage = document.getElementById('admin-only-message');
+        const adminBadge = document.getElementById('admin-badge');
+        const tabs = document.querySelectorAll('.tab');
+        const pages = document.querySelectorAll('.page');
+        const ibsIdInput = document.getElementById('ibs-id');
+        const nameInput = document.getElementById('name');
+        const loggedUserSpan = document.getElementById('logged-user');
+        const welcomeUserSpan = document.getElementById('welcome-user');
+        const loginError = document.getElementById('login-error');
+        const statusMessage = document.getElementById('status-message');
+        const adminEditControls = document.getElementById('admin-edit-controls');
+        const fullAdminEditControls = document.getElementById('full-admin-edit-controls');
+        const editActionsHeader = document.getElementById('edit-actions-header');
+        const adminButtonsContainer = document.getElementById('admin-buttons-container');
+        const employeeShiftForm = document.getElementById('employee-shift-form');
+        
+        // Chat Elements
+        const chatMessagesContainer = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendMessageBtn = document.getElementById('send-message-btn');
+        const onlineCountElement = document.getElementById('online-count');
+        const activeUsersElement = document.getElementById('active-users');
+        const messageCountElement = document.getElementById('message-count');
+        const chatNotificationBadge = document.getElementById('chat-notification-badge');
+        const chatTab = document.querySelector('.tab-with-badge');
+        const viewOnlineUsersBtn = document.getElementById('view-online-users-btn');
+        const onlineUsersModal = document.getElementById('online-users-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const onlineUsersList = document.getElementById('online-users-list');
+
+        // Distribution info elements
+        const totalEmployeesElement = document.getElementById('total-employees');
+        const latePerDayElement = document.getElementById('late-per-day');
+        const openingPerDayElement = document.getElementById('opening-per-day');
+        const midPerDayElement = document.getElementById('mid-per-day');
+        const offPerDayElement = document.getElementById('off-per-day');
+
+        // Table elements
+        const compiledTableBody = document.getElementById('compiled-table-body');
+        const summaryTableBody = document.getElementById('summary-table-body');
+        const fullCompiledTable = document.getElementById('full-compiled-table');
+        const fullSummaryTable = document.getElementById('full-summary-table');
+
+        // Print elements
+        const printDateElement = document.getElementById('print-date');
+        const printTotalEmployeesElement = document.getElementById('print-total-employees');
+
+        // App variables
+        let currentUser = null;
+        let isAdminUser = false;
+        let allEmployeesData = [];
+        let autoDistributed = false;
+        
+        // Chat variables
+        let chatMessages = [];
+        let unreadChatMessages = 0;
+        let lastReadTime = Date.now();
+        let onlineUsers = new Map();
+        let chatUpdateInterval;
+        let isSendingMessage = false;
+        let lastMessageId = 0;
+        let sessionId = Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+        // Check if user is admin
+        function checkIfAdmin(user) {
+            return ADMIN_USERS.some(admin => 
+                admin.id === user.id && admin.name.toLowerCase() === user.name.toLowerCase()
+            );
+        }
+
+        // Check if user should appear in shift submission table
+        function shouldShowInShiftTable(employee) {
+            // Hide admin users from the shift submission table
+            return !checkIfAdmin(employee);
+        }
+
+        // Load employee data from localStorage
+        function loadAllEmployeeData() {
+            const storedData = localStorage.getItem('allEmployeesShifts');
+            if (storedData) {
+                allEmployeesData = JSON.parse(storedData);
+            } else {
+                // Initialize with empty data for all authorized employees
+                allEmployeesData = authorizedEmployees.map(emp => ({
+                    id: emp.id,
+                    name: emp.name,
+                    shifts: ["OFF", "OFF", "OFF", "OFF", "OFF", "OFF", "OFF"],
+                    submitted: false,
+                    isAdmin: checkIfAdmin(emp)
+                }));
+                saveAllEmployeeData();
+            }
+        }
+
+        // Save all employee data to localStorage
+        function saveAllEmployeeData() {
+            localStorage.setItem('allEmployeesShifts', JSON.stringify(allEmployeesData));
+        }
+
+        // Generate unique message ID
+        function generateMessageId() {
+            return Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // Load chat messages from localStorage - UPDATED: No welcome message
+        function loadChatMessages() {
+            const storedMessages = localStorage.getItem('employeeChatMessages');
+            if (storedMessages) {
+                chatMessages = JSON.parse(storedMessages);
+                
+                // Filter out any duplicate messages (based on id)
+                const uniqueMessages = [];
+                const seenIds = new Set();
+                
+                for (const msg of chatMessages) {
+                    if (!seenIds.has(msg.id)) {
+                        seenIds.add(msg.id);
+                        uniqueMessages.push(msg);
+                    }
+                }
+                
+                chatMessages = uniqueMessages;
+                
+                // Sort messages by timestamp
+                chatMessages.sort((a, b) => a.timestamp - b.timestamp);
+                
+                // Update last message ID
+                if (chatMessages.length > 0) {
+                    lastMessageId = Math.max(...chatMessages.map(m => m.id.split('_')[0])) || 0;
+                }
+            } else {
+                // Initialize with empty array (no welcome message)
+                chatMessages = [];
+                lastMessageId = Date.now();
+                saveChatMessages();
+            }
+            renderChatMessages();
+            updateMessageCount();
+            
+            // Add event listener for delete buttons
+            chatMessagesContainer.addEventListener('click', function(e) {
+                const deleteBtn = e.target.closest('.delete-message-btn');
+                if (deleteBtn) {
+                    const messageId = deleteBtn.getAttribute('data-message-id');
+                    deleteChatMessage(messageId);
+                }
+            });
+        }
+
+        // Save chat messages to localStorage
+        function saveChatMessages() {
+            // Keep only last 500 messages to prevent storage bloat
+            if (chatMessages.length > 500) {
+                chatMessages = chatMessages.slice(-500);
+            }
+            
+            localStorage.setItem('employeeChatMessages', JSON.stringify(chatMessages));
+            
+            // Trigger storage event for other tabs
+            window.dispatchEvent(new StorageEvent('storage', {
+                key: 'employeeChatMessages',
+                newValue: JSON.stringify(chatMessages)
+            }));
+        }
+
+        // Add a new chat message with duplicate prevention
+        function addChatMessage(text) {
+            if (!currentUser || !text.trim() || isSendingMessage) return;
+            
+            isSendingMessage = true;
+            sendMessageBtn.disabled = true;
+            
+            const messageText = text.trim();
+            const messageId = generateMessageId();
+            
+            // Check for duplicate messages (same text from same user within 5 seconds)
+            const now = Date.now();
+            const duplicate = chatMessages.find(msg => 
+                msg.senderId === currentUser.id && 
+                msg.text === messageText && 
+                (now - msg.timestamp) < 5000
+            );
+            
+            if (duplicate) {
+                console.log("Duplicate message prevented");
+                isSendingMessage = false;
+                sendMessageBtn.disabled = false;
+                return;
+            }
+            
+            const newMessage = {
+                id: messageId,
+                senderId: currentUser.id,
+                senderName: currentUser.name,
+                text: messageText,
+                timestamp: now
+            };
+            
+            chatMessages.push(newMessage);
+            saveChatMessages();
+            
+            // Clear input
+            chatInput.value = '';
+            
+            // Re-enable send button after a short delay
+            setTimeout(() => {
+                isSendingMessage = false;
+                sendMessageBtn.disabled = false;
+            }, 500);
+            
+            // Render messages
+            renderChatMessages();
+            
+            // Notify other tabs
+            if ('BroadcastChannel' in window) {
+                try {
+                    const channel = new BroadcastChannel('chat_channel');
+                    channel.postMessage({ 
+                        type: 'new_message', 
+                        message: newMessage,
+                        timestamp: Date.now()
+                    });
+                } catch (e) {
+                    console.log("BroadcastChannel error:", e);
+                }
+            }
+            
+            // Focus back on input
+            chatInput.focus();
+        }
+
+        // Delete a chat message
+        function deleteChatMessage(messageId) {
+            if (!currentUser) return;
+            
+            // Find the message
+            const messageIndex = chatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (messageIndex === -1) return;
+            
+            const message = chatMessages[messageIndex];
+            
+            // Check if the current user is the sender of the message
+            if (message.senderId !== currentUser.id) {
+                showStatus("You can only delete your own messages.", "error");
+                return;
+            }
+            
+            // Remove the message
+            chatMessages.splice(messageIndex, 1);
+            saveChatMessages();
+            
+            // Re-render messages
+            renderChatMessages();
+            updateMessageCount();
+            
+            // Notify other tabs
+            if ('BroadcastChannel' in window) {
+                try {
+                    const channel = new BroadcastChannel('chat_channel');
+                    channel.postMessage({ 
+                        type: 'delete_message', 
+                        messageId: messageId,
+                        timestamp: Date.now()
+                    });
+                } catch (e) {
+                    console.log("BroadcastChannel error:", e);
+                }
+            }
+            
+            showStatus("Message deleted successfully.", "success");
+        }
+
+        // Render chat messages with improved UI and delete buttons
+        function renderChatMessages() {
+            if (chatMessages.length === 0) {
+                chatMessagesContainer.innerHTML = `
+                    <div class="empty-chat-state">
+                        <i class="fas fa-comments"></i>
+                        <h4>No messages yet</h4>
+                        <p>Be the first to start the conversation!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            chatMessagesContainer.innerHTML = '';
+            
+            let lastDate = null;
+            
+            chatMessages.forEach(message => {
+                const messageDate = new Date(message.timestamp);
+                const today = new Date();
+                const yesterday = new Date(today);
+                yesterday.setDate(yesterday.getDate() - 1);
+                
+                let dateLabel = '';
+                if (messageDate.toDateString() === today.toDateString()) {
+                    dateLabel = 'Today';
+                } else if (messageDate.toDateString() === yesterday.toDateString()) {
+                    dateLabel = 'Yesterday';
+                } else {
+                    dateLabel = messageDate.toLocaleDateString('en-US', { 
+                        weekday: 'long', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    });
+                }
+                
+                // Add date divider if needed
+                if (lastDate !== dateLabel) {
+                    const dateDivider = document.createElement('div');
+                    dateDivider.className = 'chat-date-divider';
+                    dateDivider.innerHTML = `<span>${dateLabel}</span>`;
+                    chatMessagesContainer.appendChild(dateDivider);
+                    lastDate = dateLabel;
+                }
+                
+                const messageElement = document.createElement('div');
+                messageElement.className = `chat-message ${
+                    message.senderId === currentUser.id ? 'message-sent' : 'message-received'
+                }`;
+                
+                const timeString = messageDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                
+                // Get initials for avatar
+                const initials = message.senderName
+                    .split(' ')
+                    .map(word => word[0])
+                    .join('')
+                    .toUpperCase()
+                    .substring(0, 2);
+                
+                const isSystem = message.senderId === "system";
+                const isCurrentUser = message.senderId === currentUser.id;
+                
+                messageElement.innerHTML = `
+                    ${!isSystem ? `<div class="message-sender">
+                        <div class="sender-avatar">${initials}</div>
+                        <span>${message.senderName}</span>
+                    </div>` : ''}
+                    <div class="message-bubble">
+                        <div class="message-text">${message.text}</div>
+                        <div class="message-time">
+                            <span>${timeString}</span>
+                            ${isCurrentUser ? '<i class="fas fa-check"></i>' : ''}
+                            ${isCurrentUser && !isSystem ? 
+                                `<button class="delete-message-btn" data-message-id="${message.id}" title="Delete message">
+                                    <i class="fas fa-trash"></i>
+                                </button>` 
+                                : ''}
+                        </div>
+                    </div>
+                `;
+                
+                chatMessagesContainer.appendChild(messageElement);
+            });
+            
+            // Scroll to bottom
+            setTimeout(() => {
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+            }, 100);
+        }
+
+        // Update message count
+        function updateMessageCount() {
+            messageCountElement.textContent = chatMessages.length;
+        }
+
+        // Improved online users system
+        function updateOnlineUsers() {
+            if (!currentUser) return;
+            
+            const now = Date.now();
+            
+            // Add/update current user
+            onlineUsers.set(currentUser.id, {
+                name: currentUser.name,
+                lastSeen: now,
+                sessionId: sessionId,
+                isActive: true
+            });
+            
+            // Save to localStorage with new structure
+            const onlineUsersData = {
+                users: Object.fromEntries(onlineUsers),
+                timestamp: now
+            };
+            
+            localStorage.setItem('onlineUsers', JSON.stringify(onlineUsersData));
+            
+            // Load other users from localStorage and clean old ones
+            const storedData = localStorage.getItem('onlineUsers');
+            if (storedData) {
+                try {
+                    const parsed = JSON.parse(storedData);
+                    const storedUsers = parsed.users || {};
+                    const storedTimestamp = parsed.timestamp || 0;
+                    
+                    // Only merge if data is recent (within 5 minutes)
+                    if (now - storedTimestamp < 300000) {
+                        for (const [userId, userData] of Object.entries(storedUsers)) {
+                            // Don't overwrite current user with stale data
+                            if (userId === currentUser.id) continue;
+                            
+                            // Only add if not already in our map or if stored data is newer
+                            if (!onlineUsers.has(userId) || 
+                                (userData.lastSeen > (onlineUsers.get(userId)?.lastSeen || 0))) {
+                                onlineUsers.set(userId, userData);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.log("Error parsing online users:", e);
+                }
+            }
+            
+            // Clean up inactive users (not seen for 2 minutes)
+            for (const [userId, userData] of onlineUsers) {
+                if (now - userData.lastSeen > 120000) { // 2 minutes
+                    onlineUsers.delete(userId);
+                }
+            }
+            
+            updateOnlineCount();
+            updateOnlineUsersList();
+        }
+
+        // Update online count display
+        function updateOnlineCount() {
+            const count = onlineUsers.size;
+            onlineCountElement.textContent = count;
+            activeUsersElement.textContent = count;
+        }
+
+        // Update online users list in modal
+        function updateOnlineUsersList() {
+            onlineUsersList.innerHTML = '';
+            
+            if (onlineUsers.size === 0) {
+                onlineUsersList.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: #888;">
+                        <i class="fas fa-users" style="font-size: 2rem; margin-bottom: 15px; display: block;"></i>
+                        <p>No one is online right now</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Sort users by last seen (most recent first)
+            const sortedUsers = Array.from(onlineUsers.entries())
+                .sort((a, b) => b[1].lastSeen - a[1].lastSeen);
+            
+            sortedUsers.forEach(([userId, userData]) => {
+                const userItem = document.createElement('div');
+                userItem.className = 'online-user-item';
+                
+                // Get initials for avatar
+                const initials = userData.name
+                    .split(' ')
+                    .map(word => word[0])
+                    .join('')
+                    .toUpperCase()
+                    .substring(0, 2);
+                
+                // Calculate time ago
+                const timeAgo = getTimeAgo(userData.lastSeen);
+                
+                // Check if user is active (seen within 30 seconds)
+                const isActive = (Date.now() - userData.lastSeen) < 30000;
+                
+                userItem.innerHTML = `
+                    <div class="online-user-avatar">${initials}</div>
+                    <div class="online-user-info">
+                        <div class="online-user-name">${userData.name}</div>
+                        <div class="online-user-status">
+                            <span class="online-dot" style="width: 8px; height: 8px;"></span>
+                            ${isActive ? 'Active now' : `Last seen ${timeAgo}`}
+                        </div>
+                    </div>
+                    <div class="online-user-time">${timeAgo}</div>
+                `;
+                
+                onlineUsersList.appendChild(userItem);
+            });
+        }
+
+        // Helper function to get time ago string
+        function getTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            
+            if (diff < 30000) { // Less than 30 seconds
+                return 'just now';
+            } else if (diff < 60000) { // Less than 1 minute
+                return 'a minute ago';
+            } else if (diff < 3600000) { // Less than 1 hour
+                const minutes = Math.floor(diff / 60000);
+                return `${minutes}m ago`;
+            } else if (diff < 86400000) { // Less than 1 day
+                const hours = Math.floor(diff / 3600000);
+                return `${hours}h ago`;
+            } else {
+                const days = Math.floor(diff / 86400000);
+                return `${days}d ago`;
+            }
+        }
+
+        // Check for unread messages
+        function checkUnreadMessages() {
+            if (!currentUser) return;
+            
+            const currentTime = Date.now();
+            const activePage = document.querySelector('.page.active-page');
+            const isChatPageActive = activePage && activePage.id === 'chat-page';
+            
+            // Count messages since last read
+            unreadChatMessages = chatMessages.filter(msg => 
+                msg.senderId !== currentUser.id && 
+                msg.timestamp > lastReadTime
+            ).length;
+            
+            // Update badge
+            if (unreadChatMessages > 0 && !isChatPageActive) {
+                chatNotificationBadge.textContent = unreadChatMessages > 99 ? '99+' : unreadChatMessages;
+                chatNotificationBadge.style.display = 'flex';
+                
+                // Show desktop notification if app is in background
+                if (document.hidden && Notification.permission === 'granted' && unreadChatMessages > 0) {
+                    const latestMessage = chatMessages[chatMessages.length - 1];
+                    if (latestMessage && latestMessage.senderId !== currentUser.id) {
+                        try {
+                            new Notification(`New message from ${latestMessage.senderName}`, {
+                                body: latestMessage.text.length > 100 ? 
+                                    latestMessage.text.substring(0, 100) + '...' : 
+                                    latestMessage.text,
+                                icon: 'icons/icon-192x192.png',
+                                tag: 'chat-message'
+                            });
+                        } catch (e) {
+                            console.log("Notification error:", e);
+                        }
+                    }
+                }
+            } else {
+                chatNotificationBadge.style.display = 'none';
+            }
+        }
+
+        // Mark messages as read
+        function markMessagesAsRead() {
+            lastReadTime = Date.now();
+            localStorage.setItem(`lastRead_${currentUser.id}`, lastReadTime);
+            checkUnreadMessages();
+        }
+
+        // Request notification permission
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(permission => {
+                    console.log('Notification permission:', permission);
+                });
+            }
+        }
+
+        // Find employee data by ID
+        function findEmployeeData(employeeId) {
+            return allEmployeesData.find(emp => emp.id === employeeId);
+        }
+
+        // Update employee shifts
+        function updateEmployeeShifts(employeeId, shifts) {
+            const employeeIndex = allEmployeesData.findIndex(emp => emp.id === employeeId);
+            if (employeeIndex !== -1) {
+                allEmployeesData[employeeIndex].shifts = shifts;
+                allEmployeesData[employeeIndex].submitted = true;
+                saveAllEmployeeData();
+                return true;
+            }
+            return false;
+        }
+
+        // Show status message
+        function showStatus(message, type = "info") {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 5000);
+        }
+
+        // Update UI based on user role
+        function updateUIForUserRole() {
+            if (isAdminUser) {
+                // Show admin badge
+                adminBadge.style.display = 'inline-block';
+                // Show auto-distribute button
+                autoDistributeBtn.style.display = 'inline-flex';
+                // Show admin message
+                adminOnlyMessage.style.display = 'block';
+                // Show edit controls
+                adminEditControls.style.display = 'flex';
+                fullAdminEditControls.style.display = 'flex';
+                // Show edit actions column header
+                editActionsHeader.style.display = 'table-cell';
+                // SHOW ADMIN BUTTONS CONTAINER (Print & Auto-Distribute)
+                adminButtonsContainer.style.display = 'block';
+                // HIDE EMPLOYEE SHIFT FORM FOR ADMINS
+                if (employeeShiftForm) {
+                    employeeShiftForm.style.display = 'none';
+                }
+                
+                showStatus(`Welcome Admin ${currentUser.name}! You can edit shifts and print schedules.`, "success");
+            } else {
+                // Hide admin badge
+                adminBadge.style.display = 'none';
+                // Hide auto-distribute button
+                autoDistributeBtn.style.display = 'none';
+                // Hide admin message
+                adminOnlyMessage.style.display = 'none';
+                // Hide edit controls
+                adminEditControls.style.display = 'none';
+                fullAdminEditControls.style.display = 'none';
+                // Hide edit actions column header
+                editActionsHeader.style.display = 'none';
+                // HIDE ADMIN BUTTONS CONTAINER (Print & Auto-Distribute)
+                adminButtonsContainer.style.display = 'none';
+                // SHOW EMPLOYEE SHIFT FORM FOR NON-ADMINS
+                if (employeeShiftForm) {
+                    employeeShiftForm.style.display = 'block';
+                }
+            }
+        }
+
+        // Auto-distribute shifts function (UPDATED FOR 33 EMPLOYEES)
+        function autoDistributeShifts() {
+            if (!isAdminUser) {
+                showStatus("Only administrators can use this feature.", "error");
+                return;
+            }
+            
+            const totalEmployees = authorizedEmployees.length; // Now 33
+            const days = 7;
+            
+            // Calculate distribution (16 Late, 16 Opening, 1 OFF per day)
+            const latePerDay = 16;
+            const openingPerDay = 16;
+            const offPerDay = 1; // One person off each day
+            
+            // Update distribution info
+            updateDistributionInfo(totalEmployees, latePerDay, openingPerDay, 0, offPerDay);
+            
+            // Create a copy of employees for shuffling (excluding admins from distribution)
+            let employeesToDistribute = authorizedEmployees.filter(emp => !checkIfAdmin(emp));
+            
+            // For each day, assign shifts
+            for (let day = 0; day < days; day++) {
+                // Shuffle employees for this day
+                shuffleArray(employeesToDistribute);
+                
+                // Assign OFF shift to one employee
+                const offEmployeeIndex = day % employeesToDistribute.length; // Rotate who gets off
+                const offEmployeeId = employeesToDistribute[offEmployeeIndex].id;
+                const offEmployeeDataIndex = allEmployeesData.findIndex(emp => emp.id === offEmployeeId);
+                if (offEmployeeDataIndex !== -1) {
+                    allEmployeesData[offEmployeeDataIndex].shifts[day] = "OFF";
+                    allEmployeesData[offEmployeeDataIndex].submitted = true;
+                }
+                
+                // Assign Late shifts to next 16 employees (skip the off employee)
+                let lateCount = 0;
+                for (let i = 0; i < employeesToDistribute.length && lateCount < latePerDay; i++) {
+                    if (i === offEmployeeIndex) continue; // Skip the off employee
+                    
+                    const employeeId = employeesToDistribute[i].id;
+                    const employeeIndex = allEmployeesData.findIndex(emp => emp.id === employeeId);
+                    if (employeeIndex !== -1) {
+                        allEmployeesData[employeeIndex].shifts[day] = "Late";
+                        allEmployeesData[employeeIndex].submitted = true;
+                        lateCount++;
+                    }
+                }
+                
+                // Assign Opening shifts to the rest (except off employee)
+                for (let i = 0; i < employeesToDistribute.length; i++) {
+                    if (i === offEmployeeIndex) continue; // Skip the off employee
+                    
+                    const employeeId = employeesToDistribute[i].id;
+                    const employeeIndex = allEmployeesData.findIndex(emp => emp.id === employeeId);
+                    if (employeeIndex !== -1 && allEmployeesData[employeeIndex].shifts[day] === "OFF") {
+                        // Already assigned as OFF, skip
+                    } else if (employeeIndex !== -1 && allEmployeesData[employeeIndex].shifts[day] !== "Late") {
+                        allEmployeesData[employeeIndex].shifts[day] = "Opening";
+                        allEmployeesData[employeeIndex].submitted = true;
+                    }
+                }
+                
+                // Keep admin employees as OFF or their preferred shifts
+                authorizedEmployees.forEach(emp => {
+                    if (checkIfAdmin(emp)) {
+                        const adminIndex = allEmployeesData.findIndex(e => e.id === emp.id);
+                        if (adminIndex !== -1) {
+                            // Keep admin shifts as OFF by default, or maintain their existing shifts
+                            if (!allEmployeesData[adminIndex].submitted) {
+                                allEmployeesData[adminIndex].shifts[day] = "OFF";
+                            }
+                            allEmployeesData[adminIndex].submitted = true;
+                        }
+                    }
+                });
+            }
+            
+            // Save the distributed data
+            saveAllEmployeeData();
+            autoDistributed = true;
+            
+            // Update tables
+            updateAllTables();
+            
+            showStatus(`Shifts have been auto-distributed! 16 Late, 16 Opening, and 1 OFF each day.`, "success");
+        }
+
+        // Helper function to shuffle array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Update distribution info (UPDATED FOR 33 EMPLOYEES)
+        function updateDistributionInfo(total, late, opening, mid, off) {
+            totalEmployeesElement.textContent = total;
+            latePerDayElement.textContent = late;
+            openingPerDayElement.textContent = opening;
+            midPerDayElement.textContent = mid;
+            offPerDayElement.textContent = off;
+        }
+
+        // Function to get shift badge class
+        function getShiftClass(shift) {
+            switch(shift) {
+                case 'Late': return 'late-shift';
+                case 'Opening': return 'opening-shift';
+                case 'Mid': return 'mid-shift';
+                case 'OFF': return 'off-shift';
+                default: return '';
+            }
+        }
+
+        // Create select element for editing shifts
+        function createShiftSelect(selectedShift) {
+            const select = document.createElement('select');
+            select.className = 'edit-select';
+            select.innerHTML = `
+                <option value="OFF" ${selectedShift === 'OFF' ? 'selected' : ''}>OFF</option>
+                <option value="Late" ${selectedShift === 'Late' ? 'selected' : ''}>Late</option>
+                <option value="Opening" ${selectedShift === 'Opening' ? 'selected' : ''}>Opening</option>
+                <option value="Mid" ${selectedShift === 'Mid' ? 'selected' : ''}>Mid</option>
+            `;
+            return select;
+        }
+
+        // Enable edit mode for a specific row
+        function enableEditMode(row, employeeId) {
+            const rowIndex = parseInt(row.getAttribute('data-index'));
+            const employee = allEmployeesData[rowIndex];
+            
+            // Store original shifts
+            row.setAttribute('data-original-shifts', JSON.stringify(employee.shifts));
+            
+            // Add edit mode class
+            row.classList.add('edit-mode');
+            
+            // Replace badges with select elements
+            const shiftCells = row.querySelectorAll('td:nth-child(n+3):nth-child(-n+9)');
+            shiftCells.forEach((cell, index) => {
+                const currentShift = employee.shifts[index];
+                const select = createShiftSelect(currentShift);
+                cell.appendChild(select);
+            });
+            
+            // Change buttons to Save and Cancel
+            const actionsCell = row.querySelector('td:last-child');
+            actionsCell.innerHTML = '';
+            
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'save-btn';
+            saveBtn.innerHTML = '<i class="fas fa-save"></i> Save';
+            saveBtn.onclick = () => saveEditedShifts(row, employeeId);
+            
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'cancel-btn';
+            cancelBtn.innerHTML = '<i class="fas fa-times"></i> Cancel';
+            cancelBtn.onclick = () => cancelEdit(row, employeeId);
+            
+            actionsCell.appendChild(saveBtn);
+            actionsCell.appendChild(cancelBtn);
+        }
+
+        // Save edited shifts
+        function saveEditedShifts(row, employeeId) {
+            const rowIndex = parseInt(row.getAttribute('data-index'));
+            const employee = allEmployeesData[rowIndex];
+            
+            // Collect new shifts from select elements
+            const newShifts = [];
+            const selectElements = row.querySelectorAll('.edit-select');
+            selectElements.forEach(select => {
+                newShifts.push(select.value);
+            });
+            
+            // Update employee data
+            employee.shifts = newShifts;
+            employee.submitted = true;
+            saveAllEmployeeData();
+            
+            // Exit edit mode
+            row.classList.remove('edit-mode');
+            
+            // Remove select elements
+            const selectElementsToRemove = row.querySelectorAll('.edit-select');
+            selectElementsToRemove.forEach(select => {
+                select.remove();
+            });
+            
+            // Update the row display
+            updateRowDisplay(row, employee);
+            
+            showStatus(`Shifts for ${employee.name} have been updated.`, "success");
+            
+            // Update all tables and summary
+            updateAllTables();
+        }
+
+        // Cancel edit and restore original shifts
+        function cancelEdit(row, employeeId) {
+            const rowIndex = parseInt(row.getAttribute('data-index'));
+            const employee = allEmployeesData[rowIndex];
+            
+            // Restore original shifts if available
+            const originalShifts = row.getAttribute('data-original-shifts');
+            if (originalShifts) {
+                employee.shifts = JSON.parse(originalShifts);
+            }
+            
+            // Exit edit mode
+            row.classList.remove('edit-mode');
+            
+            // Remove select elements
+            const selectElements = row.querySelectorAll('.edit-select');
+            selectElements.forEach(select => {
+                select.remove();
+            });
+            
+            // Update the row display
+            updateRowDisplay(row, employee);
+            
+            showStatus(`Edit cancelled for ${employee.name}.`, "info");
+        }
+
+        // Update row display after edit
+        function updateRowDisplay(row, employee) {
+            // Update shift badges
+            const shiftCells = row.querySelectorAll('td:nth-child(n+3):nth-child(-n+9)');
+            shiftCells.forEach((cell, index) => {
+                cell.innerHTML = `<span class="shift-badge ${getShiftClass(employee.shifts[index])}">${employee.shifts[index]}</span>`;
+            });
+            
+            // Restore edit button (if admin)
+            if (isAdminUser) {
+                const actionsCell = row.querySelector('td:last-child');
+                actionsCell.innerHTML = '';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'edit-btn';
+                editBtn.innerHTML = '<i class="fas fa-edit"></i> Edit';
+                editBtn.onclick = () => enableEditMode(row, employee.id);
+                
+                actionsCell.appendChild(editBtn);
+            }
+        }
+
+        // Login function
+        loginBtn.addEventListener('click', function() {
+            const ibsId = ibsIdInput.value.trim();
+            const name = nameInput.value.trim();
+            
+            loginError.style.display = 'none';
+            
+            if (!ibsId || !name) {
+                loginError.textContent = "Please enter both IBS ID and Name";
+                loginError.style.display = 'block';
+                return;
+            }
+            
+            // Find authorized employee
+            const employee = authorizedEmployees.find(emp => 
+                emp.id === ibsId && emp.name.toLowerCase() === name.toLowerCase()
+            );
+            
+            if (!employee) {
+                loginError.textContent = "Invalid IBS ID or Name. Please check your credentials.";
+                loginError.style.display = 'block';
+                return;
+            }
+            
+            // Login successful
+            currentUser = employee;
+            loggedUserSpan.textContent = employee.name;
+            welcomeUserSpan.textContent = employee.name;
+            
+            // Check if user is admin
+            isAdminUser = checkIfAdmin(employee);
+            
+            // Update UI based on user role
+            updateUIForUserRole();
+            
+            // Load all employee data
+            loadAllEmployeeData();
+            
+            // Load current user's saved shifts (only for non-admins)
+            if (!isAdminUser) {
+                const userData = findEmployeeData(employee.id);
+                if (userData && userData.submitted) {
+                    // Load saved shifts into form
+                    document.getElementById('saturday-shift').value = userData.shifts[0];
+                    document.getElementById('sunday-shift').value = userData.shifts[1];
+                    document.getElementById('monday-shift').value = userData.shifts[2];
+                    document.getElementById('tuesday-shift').value = userData.shifts[3];
+                    document.getElementById('wednesday-shift').value = userData.shifts[4];
+                    document.getElementById('thursday-shift').value = userData.shifts[5];
+                    document.getElementById('friday-shift').value = userData.shifts[6];
+                }
+            }
+            
+            // Load chat messages
+            loadChatMessages();
+            
+            // Update online users
+            updateOnlineUsers();
+            
+            // Start chat update interval
+            startChatUpdates();
+            
+            // Request notification permission
+            requestNotificationPermission();
+            
+            // Load last read time
+            const storedLastRead = localStorage.getItem(`lastRead_${currentUser.id}`);
+            if (storedLastRead) {
+                lastReadTime = parseInt(storedLastRead);
+            }
+            
+            loginPage.style.display = 'none';
+            mainInterface.style.display = 'block';
+            
+            updateAllTables();
+        });
+
+        // Start chat updates
+        function startChatUpdates() {
+            // Clear existing interval
+            if (chatUpdateInterval) clearInterval(chatUpdateInterval);
+            
+            // Update online users every 10 seconds
+            chatUpdateInterval = setInterval(() => {
+                updateOnlineUsers();
+                checkUnreadMessages();
+                
+                // Check for new messages from other tabs
+                const storedMessages = localStorage.getItem('employeeChatMessages');
+                if (storedMessages) {
+                    try {
+                        const newMessages = JSON.parse(storedMessages);
+                        if (newMessages.length !== chatMessages.length) {
+                            loadChatMessages();
+                        }
+                    } catch (e) {
+                        console.log("Error checking for new messages:", e);
+                    }
+                }
+                
+                // Check for online users updates from other tabs
+                const storedOnline = localStorage.getItem('onlineUsers');
+                if (storedOnline) {
+                    try {
+                        const parsed = JSON.parse(storedOnline);
+                        const storedUsers = parsed.users || {};
+                        
+                        // Merge with our current online users
+                        for (const [userId, userData] of Object.entries(storedUsers)) {
+                            // Don't overwrite with stale data for current user
+                            if (userId === currentUser?.id) continue;
+                            
+                            // Only add if not already in our map or if stored data is newer
+                            if (!onlineUsers.has(userId) || 
+                                (userData.lastSeen > (onlineUsers.get(userId)?.lastSeen || 0))) {
+                                onlineUsers.set(userId, userData);
+                            }
+                        }
+                        
+                        updateOnlineCount();
+                        updateOnlineUsersList();
+                    } catch (e) {
+                        console.log("Error updating online users:", e);
+                    }
+                }
+            }, 10000); // Every 10 seconds
+            
+            // Listen for storage events (other tabs)
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'employeeChatMessages') {
+                    setTimeout(() => {
+                        loadChatMessages();
+                        checkUnreadMessages();
+                    }, 100);
+                }
+                if (e.key === 'onlineUsers') {
+                    setTimeout(() => {
+                        updateOnlineUsers();
+                    }, 100);
+                }
+            });
+            
+            // Listen for broadcast channel messages
+            if ('BroadcastChannel' in window) {
+                try {
+                    const channel = new BroadcastChannel('chat_channel');
+                    channel.onmessage = (e) => {
+                        if (e.data.type === 'new_message') {
+                            // Check if we already have this message
+                            const exists = chatMessages.some(msg => msg.id === e.data.message.id);
+                            if (!exists) {
+                                chatMessages.push(e.data.message);
+                                saveChatMessages();
+                                renderChatMessages();
+                                checkUnreadMessages();
+                            }
+                        } else if (e.data.type === 'delete_message') {
+                            // Remove deleted message
+                            chatMessages = chatMessages.filter(msg => msg.id !== e.data.messageId);
+                            renderChatMessages();
+                            updateMessageCount();
+                        } else if (e.data.type === 'user_online') {
+                            // Update online users from broadcast
+                            if (e.data.userId && e.data.userName) {
+                                onlineUsers.set(e.data.userId, {
+                                    name: e.data.userName,
+                                    lastSeen: Date.now(),
+                                    isActive: true
+                                });
+                                updateOnlineCount();
+                                updateOnlineUsersList();
+                            }
+                        }
+                    };
+                } catch (e) {
+                    console.log("BroadcastChannel error:", e);
+                }
+            }
+        }
+
+        // Chat send message with improved handling
+        function handleSendMessage() {
+            const message = chatInput.value.trim();
+            if (message && currentUser && !isSendingMessage) {
+                addChatMessage(message);
+            }
+        }
+
+        // Event listeners for chat
+        sendMessageBtn.addEventListener('click', handleSendMessage);
+
+        // Send message with Enter key (but not when Shift+Enter)
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage();
+            }
+        });
+
+        // Prevent form submission on Enter in chat
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+            }
+        });
+
+        // Also allow login with Enter key
+        ibsIdInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') loginBtn.click();
+        });
+        nameInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') loginBtn.click();
+        });
+
+        // Modal functions
+        viewOnlineUsersBtn.addEventListener('click', function() {
+            updateOnlineUsersList();
+            onlineUsersModal.style.display = 'flex';
+        });
+
+        closeModalBtn.addEventListener('click', function() {
+            onlineUsersModal.style.display = 'none';
+        });
+
+        // Close modal when clicking outside
+        onlineUsersModal.addEventListener('click', function(e) {
+            if (e.target === onlineUsersModal) {
+                onlineUsersModal.style.display = 'none';
+            }
+        });
+
+        // Logout function
+        logoutBtn.addEventListener('click', function() {
+            // Remove from online users
+            if (currentUser) {
+                onlineUsers.delete(currentUser.id);
+                const onlineUsersData = {
+                    users: Object.fromEntries(onlineUsers),
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('onlineUsers', JSON.stringify(onlineUsersData));
+            }
+            
+            // Clear interval
+            if (chatUpdateInterval) clearInterval(chatUpdateInterval);
+            
+            currentUser = null;
+            isAdminUser = false;
+            mainInterface.style.display = 'none';
+            loginPage.style.display = 'block';
+            statusMessage.style.display = 'none';
+            ibsIdInput.value = '';
+            nameInput.value = '';
+        });
+
+        // Navigation tabs
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const pageId = this.getAttribute('data-page');
+                
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                pages.forEach(page => {
+                    page.classList.remove('active-page');
+                    if (page.id === pageId) {
+                        page.classList.add('active-page');
+                        
+                        // If switching to chat page, mark messages as read
+                        if (pageId === 'chat-page' && currentUser) {
+                            markMessagesAsRead();
+                            // Focus on chat input
+                            setTimeout(() => {
+                                if (chatInput) chatInput.focus();
+                            }, 300);
+                        }
+                    }
+                });
+                
+                if (pageId === 'compiled-page') {
+                    updateFullCompiledTable();
+                    updatePrintInfo();
+                }
+            });
+        });
+
+        // Submit schedule function (ONLY FOR NON-ADMINS)
+        submitScheduleBtn.addEventListener('click', function() {
+            if (!currentUser) {
+                showStatus("Please login first", "error");
+                return;
+            }
+            
+            // Prevent admins from submitting shifts
+            if (isAdminUser) {
+                showStatus("Admins do not need to submit shifts. Use edit mode to modify schedules.", "info");
+                return;
+            }
+            
+            // Collect shifts from form
+            const shifts = [
+                document.getElementById('saturday-shift').value,
+                document.getElementById('sunday-shift').value,
+                document.getElementById('monday-shift').value,
+                document.getElementById('tuesday-shift').value,
+                document.getElementById('wednesday-shift').value,
+                document.getElementById('thursday-shift').value,
+                document.getElementById('friday-shift').value
+            ];
+            
+            // Update employee data
+            updateEmployeeShifts(currentUser.id, shifts);
+            
+            // Update all tables
+            updateAllTables();
+            
+            showStatus("Your shift schedule has been submitted successfully!", "success");
+        });
+
+        // Auto-distribute button
+        autoDistributeBtn.addEventListener('click', function() {
+            if (isAdminUser) {
+                if (confirm("This will auto-distribute shifts for all 33 employees (16 Late, 16 Opening, and 1 OFF per day). Continue?")) {
+                    autoDistributeShifts();
+                }
+            } else {
+                showStatus("Only administrators can use this feature.", "error");
+            }
+        });
+
+        // Print schedule function (ADMIN ONLY)
+        printScheduleBtn.addEventListener('click', function() {
+            if (!isAdminUser) {
+                showStatus("Only administrators can print schedules.", "error");
+                return;
+            }
+            
+            updatePrintInfo();
+            window.print();
+        });
+
+        // Update all tables
+        function updateAllTables() {
+            updateCompiledTable();
+            updateFullCompiledTable();
+            calculateAndUpdateDistributionInfo();
+        }
+
+        // Update compiled table on submit page (EXCLUDE ADMINS)
+        function updateCompiledTable() {
+            compiledTableBody.innerHTML = '';
+            
+            // Filter out admin users from display in the shift submission page
+            const employeesToDisplay = allEmployeesData.filter(emp => shouldShowInShiftTable(emp));
+            
+            employeesToDisplay.forEach((emp, index) => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-index', allEmployeesData.findIndex(e => e.id === emp.id));
+                
+                let rowHTML = `
+                    <td>${emp.id}</td>
+                    <td>${emp.name}</td>
+                    ${emp.shifts.map(shift => 
+                        `<td><span class="shift-badge ${getShiftClass(shift)}">${shift}</span></td>`
+                    ).join('')}
+                `;
+                
+                // Add edit button if admin
+                if (isAdminUser) {
+                    rowHTML += `<td><button class="edit-btn" data-emp-id="${emp.id}"><i class="fas fa-edit"></i> Edit</button></td>`;
+                }
+                
+                row.innerHTML = rowHTML;
+                compiledTableBody.appendChild(row);
+                
+                // Add event listener to edit button
+                if (isAdminUser) {
+                    const editBtn = row.querySelector('.edit-btn');
+                    editBtn.addEventListener('click', () => enableEditMode(row, emp.id));
+                }
+            });
+            
+            // Update summary table with filtered employees
+            updateSummaryTable(summaryTableBody, employeesToDisplay);
+        }
+
+        // Update full compiled table on compiled page (INCLUDE ALL)
+        function updateFullCompiledTable() {
+            fullCompiledTable.innerHTML = '';
+            
+            allEmployeesData.forEach((emp, index) => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-index', index);
+                
+                let rowHTML = `
+                    <td>${emp.id}</td>
+                    <td>${emp.name}</td>
+                    ${emp.shifts.map(shift => 
+                        `<td><span class="shift-badge ${getShiftClass(shift)}">${shift}</span></td>`
+                    ).join('')}
+                `;
+                
+                // Add edit button if admin
+                if (isAdminUser) {
+                    rowHTML += `<td><button class="edit-btn" data-emp-id="${emp.id}"><i class="fas fa-edit"></i> Edit</button></td>`;
+                }
+                
+                row.innerHTML = rowHTML;
+                fullCompiledTable.appendChild(row);
+                
+                // Add event listener to edit button
+                if (isAdminUser) {
+                    const editBtn = row.querySelector('.edit-btn');
+                    editBtn.addEventListener('click', () => enableEditMode(row, emp.id));
+                }
+            });
+            
+            updateSummaryTable(fullSummaryTable, allEmployeesData);
+        }
+
+        // Calculate and update distribution info (UPDATED FOR 33 EMPLOYEES)
+        function calculateAndUpdateDistributionInfo() {
+            const days = 7;
+            let lateCounts = new Array(days).fill(0);
+            let openingCounts = new Array(days).fill(0);
+            let midCounts = new Array(days).fill(0);
+            let offCounts = new Array(days).fill(0);
+            
+            // Count shifts for each day (excluding admins for distribution info)
+            const nonAdminEmployees = allEmployeesData.filter(emp => !checkIfAdmin(emp));
+            
+            nonAdminEmployees.forEach(emp => {
+                emp.shifts.forEach((shift, dayIndex) => {
+                    switch(shift) {
+                        case 'Late': lateCounts[dayIndex]++; break;
+                        case 'Opening': openingCounts[dayIndex]++; break;
+                        case 'Mid': midCounts[dayIndex]++; break;
+                        case 'OFF': offCounts[dayIndex]++; break;
+                    }
+                });
+            });
+            
+            // Calculate averages
+            const avgLate = Math.round(lateCounts.reduce((a, b) => a + b, 0) / days);
+            const avgOpening = Math.round(openingCounts.reduce((a, b) => a + b, 0) / days);
+            const avgMid = Math.round(midCounts.reduce((a, b) => a + b, 0) / days);
+            const avgOff = Math.round(offCounts.reduce((a, b) => a + b, 0) / days);
+            
+            updateDistributionInfo(allEmployeesData.length, avgLate, avgOpening, avgMid, avgOff);
+        }
+
+        // Update summary table
+        function updateSummaryTable(tableElement, employeeData) {
+            if (!tableElement) return;
+            
+            tableElement.innerHTML = '';
+            
+            // Define shift types
+            const shiftTypes = ['Late', 'Opening', 'Mid', 'OFF'];
+            
+            shiftTypes.forEach(shiftType => {
+                const row = document.createElement('tr');
+                const dayCounts = [0, 0, 0, 0, 0, 0, 0]; // For 7 days
+                
+                // Count shifts for each day
+                employeeData.forEach(emp => {
+                    emp.shifts.forEach((shift, dayIndex) => {
+                        if (shift === shiftType) {
+                            dayCounts[dayIndex]++;
+                        }
+                    });
+                });
+                
+                // Create row
+                row.innerHTML = `
+                    <td>${shiftType}</td>
+                    ${dayCounts.map(count => `<td>${count}</td>`).join('')}
+                `;
+                
+                tableElement.appendChild(row);
+            });
+        }
+
+        // Update print information
+        function updatePrintInfo() {
+            const now = new Date();
+            const dateString = now.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            const submittedEmployees = allEmployeesData.filter(emp => emp.submitted).length;
+            const totalEmployees = allEmployeesData.length;
+            
+            printDateElement.textContent = dateString;
+            printTotalEmployeesElement.textContent = `${submittedEmployees} of ${totalEmployees} employees submitted`;
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load initial data
+            loadAllEmployeeData();
+            loadChatMessages();
+            
+            // Set default form values to OFF
+            const shiftSelects = document.querySelectorAll('.shift-select');
+            shiftSelects.forEach(select => {
+                select.value = 'OFF';
+            });
+            
+            // Initialize print info
+            updatePrintInfo();
+            
+            // Initialize distribution info for 33 employees
+            calculateAndUpdateDistributionInfo();
+            
+            // Add beforeunload event to clean up online users
+            window.addEventListener('beforeunload', function() {
+                if (currentUser) {
+                    onlineUsers.delete(currentUser.id);
+                    const onlineUsersData = {
+                        users: Object.fromEntries(onlineUsers),
+                        timestamp: Date.now()
+                    };
+                    localStorage.setItem('onlineUsers', JSON.stringify(onlineUsersData));
+                }
+            });
+            
+            // Add visibility change event to update online status
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden && currentUser) {
+                    // Update last seen when tab becomes visible again
+                    updateOnlineUsers();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
